@@ -1,0 +1,66 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Job Details')}"></head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar('jobs')}"></div>
+    <div class="main-wrap">
+        <div th:replace="~{fragments/layout :: topbar('Job Details')}"></div>
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="page-header">
+                <div>
+                    <h2 style="font-size:20px;font-weight:800;margin:0;" th:text="${job.name}">Job</h2>
+                    <p th:text="${job.description}">Description</p>
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                    <form th:action="@{'/jobs/' + ${job.id} + '/run'}" method="post" sec:authorize="hasAnyRole('ADMIN','OPERATOR')"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/><button class="btn-primary-app"><i class="fa-solid fa-play"></i> Run Now</button></form>
+                    <a th:href="@{'/jobs/' + ${job.id} + '/edit'}" class="btn-outline-app" sec:authorize="hasAnyRole('ADMIN','OPERATOR')"><i class="fa-solid fa-pen"></i> Edit</a>
+                    <a th:href="@{/jobs}" class="btn-outline-app">Back</a>
+                </div>
+            </div>
+            <div class="row g-4">
+                <div class="col-12 col-xl-5">
+                    <div class="card-panel mb-4">
+                        <div class="card-panel-header"><h3 class="card-panel-title">Configuration</h3><span class="badge-status" th:classappend="'status-' + ${job.status}" th:text="${job.status}"></span></div>
+                        <div class="card-panel-body">
+                            <div class="kv"><span class="k">Job ID</span><span class="v" th:text="${job.id}"></span></div>
+                            <div class="kv"><span class="k">Type</span><span class="v" th:text="${job.jobType}"></span></div>
+                            <div class="kv"><span class="k">Cron</span><span class="v"><code class="inline" th:text="${job.cronExpression}"></code></span></div>
+                            <div class="kv"><span class="k">Schedule</span><span class="v" th:text="${cronDescription}"></span></div>
+                            <div class="kv"><span class="k">Priority</span><span class="v"><span class="badge-priority" th:classappend="'priority-' + ${job.priority}" th:text="${job.priority}"></span></span></div>
+                            <div class="kv"><span class="k">Owner</span><span class="v" th:text="${job.createdBy != null ? job.createdBy.name : 'System'}"></span></div>
+                            <div class="kv"><span class="k">Max Retries</span><span class="v" th:text="${job.maxRetries}"></span></div>
+                            <div class="kv"><span class="k">Timeout</span><span class="v" th:text="${job.timeoutSeconds + 's'}"></span></div>
+                            <div class="kv"><span class="k">Next Run</span><span class="v" th:text="${job.nextExecutionTime != null ? #temporals.format(job.nextExecutionTime,'MMM dd, yyyy HH:mm:ss') : '—'}"></span></div>
+                            <div class="kv"><span class="k">Last Run</span><span class="v" th:text="${job.lastExecutionTime != null ? #temporals.format(job.lastExecutionTime,'MMM dd, yyyy HH:mm:ss') : 'Never'}"></span></div>
+                            <div class="kv"><span class="k">Task Config</span><span class="v mono" th:text="${job.taskConfig != null ? job.taskConfig : '—'}"></span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-xl-7">
+                    <div class="card-panel mb-4">
+                        <div class="card-panel-header"><h3 class="card-panel-title">Dependencies</h3><a th:href="@{/dependencies}" class="btn-outline-app btn-sm-app">Manage</a></div>
+                        <div class="card-panel-body">
+                            <div class="mb-3"><strong style="font-size:13px;">Depends on</strong></div>
+                            <div th:if="${#lists.isEmpty(dependencies)}" class="muted mb-3">No dependencies.</div>
+                            <div th:each="d : ${dependencies}" class="d-flex justify-content-between py-2" style="border-bottom:1px solid var(--border);">
+                                <span><i class="fa-solid fa-arrow-right text-muted me-2"></i><span th:text="${d.dependsOn.name}"></span></span>
+                                <span class="pill" th:text="${d.required ? 'Required' : 'Optional'}"></span>
+                            </div>
+                            <div class="mt-4 mb-3"><strong style="font-size:13px;">Used by (dependents)</strong></div>
+                            <div th:if="${#lists.isEmpty(dependents)}" class="muted">No dependents.</div>
+                            <div th:each="d : ${dependents}" class="d-flex justify-content-between py-2" style="border-bottom:1px solid var(--border);">
+                                <span><i class="fa-solid fa-arrow-left text-muted me-2"></i><span th:text="${d.job.name}"></span></span>
+                                <span class="pill" th:text="${d.required ? 'Required' : 'Optional'}"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

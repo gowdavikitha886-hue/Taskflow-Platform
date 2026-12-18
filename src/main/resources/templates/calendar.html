@@ -1,0 +1,71 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Calendar')}"></head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar('calendar')}"></div>
+    <div class="main-wrap">
+        <div th:replace="~{fragments/layout :: topbar('Calendar / Schedule')}"></div>
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="page-header">
+                <div><h2 style="font-size:20px;font-weight:800;margin:0;">Schedule Calendar</h2><p>Upcoming job executions based on configured cron schedules.</p></div>
+            </div>
+            <div class="row g-4">
+                <div class="col-12 col-xl-8">
+                    <div class="card-panel">
+                        <div class="card-panel-header"><h3 class="card-panel-title">This Month</h3><span class="pill" id="calMonthLabel"></span></div>
+                        <div class="card-panel-body">
+                            <div class="calendar-grid" id="calendarGrid"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-xl-4">
+                    <div class="card-panel">
+                        <div class="card-panel-header"><h3 class="card-panel-title">Upcoming Scheduled Jobs</h3></div>
+                        <div class="card-panel-body" id="upcomingList">
+                            <div class="muted">Loading schedule...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+async function loadCalendar() {
+  const res = await fetch('/api/calendar/events');
+  const events = await res.json();
+  const now = new Date();
+  const year = now.getFullYear(), month = now.getMonth();
+  const first = new Date(year, month, 1);
+  const last = new Date(year, month+1, 0);
+  document.getElementById('calMonthLabel').textContent = first.toLocaleString(undefined,{month:'long',year:'numeric'});
+  const grid = document.getElementById('calendarGrid');
+  grid.innerHTML = '';
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d => { const h=document.createElement('div'); h.className='cal-head'; h.textContent=d; grid.appendChild(h); });
+  const startPad = first.getDay();
+  for (let i=0;i<startPad;i++){ const c=document.createElement('div'); c.className='cal-cell'; c.style.background='var(--bg-soft)'; grid.appendChild(c); }
+  for (let day=1; day<=last.getDate(); day++) {
+    const cell = document.createElement('div'); cell.className='cal-cell';
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    if (day === now.getDate()) cell.classList.add('cal-today');
+    cell.innerHTML = `<div class="cal-day">${day}</div>`;
+    events.filter(e => e.start && e.start.startsWith(dateStr)).slice(0,3).forEach(e => {
+      const ev = document.createElement('div'); ev.className = 'cal-event ' + (e.priority||'MEDIUM'); ev.title = e.description || ''; ev.textContent = e.title; cell.appendChild(ev);
+    });
+    grid.appendChild(cell);
+  }
+  const list = document.getElementById('upcomingList');
+  if (!events.length) { list.innerHTML = '<div class="muted">No upcoming scheduled jobs.</div>'; return; }
+  list.innerHTML = events.map(e => `<div class="d-flex gap-3 py-3" style="border-bottom:1px solid var(--border);">
+    <div style="width:10px;height:10px;border-radius:50%;margin-top:6px;flex-shrink:0;background:${e.priority==='HIGH'?'#EF4444':e.priority==='LOW'?'#3B82F6':'#F59E0B'}"></div>
+    <div><div style="font-weight:600;font-size:13px;color:var(--text);">${e.title}</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:2px;">${(e.start||'').replace('T',' ')}</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:2px;">${e.description||''}</div></div></div>`).join('');
+}
+loadCalendar();
+</script>
+</body>
+</html>

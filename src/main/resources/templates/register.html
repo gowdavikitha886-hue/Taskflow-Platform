@@ -1,0 +1,64 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Create Account')}"></head>
+<body class="auth-page">
+<div class="auth-shell">
+    <div class="auth-side">
+        <div class="auth-brand">
+            <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
+            <div>
+                <div class="brand-name" style="font-size:24px;color:#fff;font-weight:800;">TaskFlow</div>
+                <div class="brand-sub">Job Runner Platform</div>
+            </div>
+        </div>
+        <div class="auth-hero">
+            <h1>Start scheduling smarter.</h1>
+            <p>Create your account and get access to a modern job orchestration workspace. New accounts are created with Viewer access for safety.</p>
+            <div class="auth-feature"><i class="fa-solid fa-circle-check"></i><span>Safe default role (Viewer)</span></div>
+            <div class="auth-feature"><i class="fa-solid fa-lock"></i><span>BCrypt password protection</span></div>
+            <div class="auth-feature"><i class="fa-solid fa-gauge-high"></i><span>Beautiful dashboard experience</span></div>
+        </div>
+        <div style="color:#A5B4FC;font-size:12px;position:relative;">Secure access for your operations team.</div>
+    </div>
+    <div class="auth-main">
+        <div class="auth-card">
+            <div class="d-lg-none mb-4 d-flex align-items-center gap-3">
+                <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
+                <div><div style="font-size:22px;font-weight:800;color:var(--text);">TaskFlow</div></div>
+            </div>
+            <h2>Create account</h2>
+            <p class="sub">Set up your workspace access in a minute.</p>
+
+            <div th:if="${error}" class="app-alert alert-error-app"><i class="fa-solid fa-circle-exclamation"></i><span th:text="${error}"></span></div>
+
+            <form th:action="@{/register}" method="post" th:object="${form}">
+                <div class="form-group">
+                    <label class="form-label-app">Full name</label>
+                    <input class="form-control-app" type="text" th:field="*{name}" placeholder="Jane Smith" required>
+                    <div class="form-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label-app">Email address</label>
+                    <input class="form-control-app" type="email" th:field="*{email}" placeholder="you@company.com" required>
+                    <div class="form-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label-app">Password</label>
+                    <input class="form-control-app" type="password" th:field="*{password}" placeholder="At least 6 characters" required>
+                    <div class="form-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label-app">Confirm password</label>
+                    <input class="form-control-app" type="password" th:field="*{confirmPassword}" placeholder="Re-enter password" required>
+                    <div class="form-error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></div>
+                </div>
+                <button type="submit" class="btn-primary-app w-100 justify-content-center" style="padding:13px 18px;font-size:14px;">
+                    <i class="fa-solid fa-user-plus"></i> Create account
+                </button>
+            </form>
+            <p class="mt-4 text-center muted" style="font-size:13px;">Already have an account? <a th:href="@{/login}" style="font-weight:600;">Sign in</a></p>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,21 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Error')}"></head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar('')}"></div>
+    <div class="main-wrap">
+        <div th:replace="~{fragments/layout :: topbar('Error')}"></div>
+        <main class="page-content">
+            <div class="card-panel"><div class="empty-state" style="padding:80px 24px;">
+                <div class="empty-icon" style="background:#FFFBEB;color:#D97706;"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <h3>Something went wrong</h3>
+                <p th:text="${message != null ? message : 'An unexpected error occurred. Please try again or return to the dashboard.'}">Error</p>
+                <a th:href="@{/dashboard}" class="btn-primary-app">Go to Dashboard</a>
+            </div></div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

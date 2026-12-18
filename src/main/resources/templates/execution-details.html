@@ -1,0 +1,68 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Execution Details')}"></head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar('executions')}"></div>
+    <div class="main-wrap">
+        <div th:replace="~{fragments/layout :: topbar('Execution Details')}"></div>
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="page-header">
+                <div>
+                    <h2 style="font-size:20px;font-weight:800;margin:0;">Execution #<span th:text="${execution.id}"></span></h2>
+                    <p>Job: <strong th:text="${execution.job.name}"></strong></p>
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                    <a th:href="@{'/logs/execution/' + ${execution.id}}" class="btn-outline-app"><i class="fa-solid fa-terminal"></i> View Logs</a>
+                    <form th:action="@{'/executions/' + ${execution.id} + '/retry'}" method="post" sec:authorize="hasAnyRole('ADMIN','OPERATOR')"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/><button class="btn-outline-app"><i class="fa-solid fa-rotate-right"></i> Retry</button></form>
+                    <form th:action="@{'/executions/' + ${execution.id} + '/cancel'}" method="post" sec:authorize="hasAnyRole('ADMIN','OPERATOR')"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/><button class="btn-outline-app"><i class="fa-solid fa-ban"></i> Cancel</button></form>
+                    <a th:href="@{/executions}" class="btn-outline-app">Back</a>
+                </div>
+            </div>
+            <div class="row g-4">
+                <div class="col-12 col-xl-4">
+                    <div class="card-panel">
+                        <div class="card-panel-header"><h3 class="card-panel-title">Summary</h3><span class="badge-status" th:classappend="'status-' + ${execution.status}" th:text="${execution.status}"></span></div>
+                        <div class="card-panel-body">
+                            <div class="kv"><span class="k">Execution ID</span><span class="v" th:text="${execution.id}"></span></div>
+                            <div class="kv"><span class="k">Job</span><span class="v"><a th:href="@{'/jobs/' + ${execution.job.id}}" th:text="${execution.job.name}"></a></span></div>
+                            <div class="kv"><span class="k">Executor</span><span class="v" th:text="${execution.executor}"></span></div>
+                            <div class="kv"><span class="k">Attempt</span><span class="v" th:text="${execution.attemptNumber}"></span></div>
+                            <div class="kv"><span class="k">Started</span><span class="v" th:text="${execution.startedAt != null ? #temporals.format(execution.startedAt,'MMM dd, yyyy HH:mm:ss') : '—'}"></span></div>
+                            <div class="kv"><span class="k">Completed</span><span class="v" th:text="${execution.completedAt != null ? #temporals.format(execution.completedAt,'MMM dd, yyyy HH:mm:ss') : '—'}"></span></div>
+                            <div class="kv"><span class="k">Duration</span><span class="v" th:text="${execution.duration != null ? (execution.duration/1000.0) + 's' : '—'}"></span></div>
+                            <div class="kv"><span class="k">Exit Code</span><span class="v" th:text="${execution.exitCode}"></span></div>
+                            <div class="kv"><span class="k">Error</span><span class="v" th:text="${execution.errorMessage != null ? execution.errorMessage : '—'}" style="color:#DC2626;"></span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-xl-8">
+                    <div class="card-panel">
+                        <div class="card-panel-header"><h3 class="card-panel-title">Execution Logs</h3><a th:href="@{'/logs/download/' + ${execution.id}}" class="btn-outline-app btn-sm-app"><i class="fa-solid fa-download"></i> Download</a></div>
+                        <div class="card-panel-body" style="padding:0;">
+                            <div class="log-viewer" style="border-radius:0 0 14px 14px;border:0;">
+                                <div class="log-viewer-header">
+                                    <div class="d-flex align-items-center gap-3"><div class="log-dots"><span></span><span></span><span></span></div><span style="font-size:12px;color:#94A3B8;">execution-<span th:text="${execution.id}"></span>.log</span></div>
+                                    <span style="font-size:12px;color:#94A3B8;" th:text="${#lists.size(logs)} + ' entries'"></span>
+                                </div>
+                                <div class="log-viewer-body">
+                                    <div th:if="${#lists.isEmpty(logs)}" class="log-line"><span class="log-msg" style="color:#64748B;">No logs recorded for this execution.</span></div>
+                                    <div class="log-line" th:each="l : ${logs}">
+                                        <span class="log-time" th:text="${#temporals.format(l.timestamp,'yyyy-MM-dd HH:mm:ss')}"></span>
+                                        <span class="log-level" th:classappend="'lvl-' + ${l.logLevel}" th:text="${l.logLevel}"></span>
+                                        <span class="log-source" th:text="${l.source}"></span>
+                                        <span class="log-msg" th:text="${l.message}"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,46 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Profile')}"></head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar('profile')}"></div>
+    <div class="main-wrap">
+        <div th:replace="~{fragments/layout :: topbar('Profile')}"></div>
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="row g-4">
+                <div class="col-12 col-xl-5">
+                    <div class="card-panel">
+                        <div class="card-panel-body text-center" style="padding:40px 24px;">
+                            <div class="avatar-sm" style="width:80px;height:80px;font-size:30px;margin:0 auto 16px;border-radius:24px;" th:text="${#strings.substring(user.name,0,1)}">U</div>
+                            <h2 style="font-size:22px;font-weight:800;margin-bottom:4px;" th:text="${user.name}">Name</h2>
+                            <div class="muted mb-2" th:text="${user.email}">email</div>
+                            <span class="pill" th:text="${user.role}">ROLE</span>
+                            <div class="mt-4 text-start">
+                                <div class="kv"><span class="k">Member since</span><span class="v" th:text="${#temporals.format(user.createdAt,'MMM dd, yyyy')}"></span></div>
+                                <div class="kv"><span class="k">Status</span><span class="v" style="color:#059669;">Active</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-xl-7">
+                    <div class="card-panel">
+                        <div class="card-panel-header"><h3 class="card-panel-title">Update Profile</h3></div>
+                        <div class="card-panel-body">
+                            <form th:action="@{/profile}" method="post">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                <div class="mb-3"><label class="form-label-app">Full name</label><input class="form-control-app" name="name" th:value="${user.name}" required></div>
+                                <div class="mb-3"><label class="form-label-app">Email (read-only)</label><input class="form-control-app" th:value="${user.email}" disabled></div>
+                                <div class="mb-3"><label class="form-label-app">New password (optional)</label><input class="form-control-app" type="password" name="password" placeholder="Leave blank to keep current password" minlength="6"></div>
+                                <button class="btn-primary-app" type="submit"><i class="fa-solid fa-save"></i> Save Changes</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

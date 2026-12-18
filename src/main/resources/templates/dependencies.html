@@ -1,0 +1,72 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Dependencies')}"></head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar('dependencies')}"></div>
+    <div class="main-wrap">
+        <div th:replace="~{fragments/layout :: topbar('Job Dependencies')}"></div>
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="page-header">
+                <div><h2 style="font-size:20px;font-weight:800;margin:0;">Job Dependencies</h2><p>Define execution order and prevent circular dependency chains.</p></div>
+            </div>
+            <div class="row g-4">
+                <div class="col-12 col-xl-4">
+                    <div class="card-panel">
+                        <div class="card-panel-header"><h3 class="card-panel-title">Add Dependency</h3></div>
+                        <div class="card-panel-body">
+                            <form th:action="@{/dependencies}" method="post">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                <div class="mb-3"><label class="form-label-app">Job (runs after)</label>
+                                    <select class="form-select-app" name="jobId" required>
+                                        <option value="">Select job...</option>
+                                        <option th:each="j : ${jobs}" th:value="${j.id}" th:text="${j.name}"></option>
+                                    </select></div>
+                                <div class="mb-3"><label class="form-label-app">Depends On (must complete first)</label>
+                                    <select class="form-select-app" name="dependsOnJobId" required>
+                                        <option value="">Select dependency...</option>
+                                        <option th:each="j : ${jobs}" th:value="${j.id}" th:text="${j.name}"></option>
+                                    </select></div>
+                                <div class="mb-3 form-check"><input class="form-check-input" type="checkbox" name="required" id="reqDep" checked><label class="form-check-label" for="reqDep">Required dependency</label></div>
+                                <button class="btn-primary-app w-100 justify-content-center" type="submit"><i class="fa-solid fa-link"></i> Add Dependency</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="card-panel mt-4">
+                        <div class="card-panel-header"><h3 class="card-panel-title">How it works</h3></div>
+                        <div class="card-panel-body muted" style="font-size:13px;line-height:1.8;">
+                            <p><strong>Required</strong> dependencies block execution until the dependency has at least one successful completion.</p>
+                            <p class="mb-0">Circular dependencies are detected and rejected automatically.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-xl-8">
+                    <div class="card-panel">
+                        <div class="card-panel-header"><h3 class="card-panel-title">Dependency Graph (List)</h3></div>
+                        <div class="table-responsive-app">
+                            <table class="table-app">
+                                <thead><tr><th>Job</th><th></th><th>Depends On</th><th>Type</th><th>Action</th></tr></thead>
+                                <tbody>
+                                <tr th:if="${#lists.isEmpty(dependencies)}"><td colspan="5" class="text-center py-5 muted">No dependencies configured.</td></tr>
+                                <tr th:each="d : ${dependencies}">
+                                    <td><span class="job-name" th:text="${d.job.name}"></span></td>
+                                    <td style="color:var(--muted);"><i class="fa-solid fa-arrow-right"></i> depends on</td>
+                                    <td><span class="job-name" th:text="${d.dependsOn.name}"></span></td>
+                                    <td><span class="pill" th:text="${d.required ? 'Required' : 'Optional'}"></span></td>
+                                    <td>
+                                        <form th:action="@{'/dependencies/' + ${d.id} + '/delete'}" method="post" onsubmit="return confirm('Remove dependency?')"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/><button class="icon-action danger"><i class="fa-solid fa-trash"></i></button></form>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

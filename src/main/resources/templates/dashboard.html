@@ -1,0 +1,235 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar('dashboard')}"></div>
+    <div class="main-wrap">
+        <div th:replace="~{fragments/layout :: topbar('Dashboard')}"></div>
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="page-header">
+                <div>
+                    <h2 style="font-size:20px;font-weight:800;margin:0;">Overview</h2>
+                    <p>Monitor your job platform health, schedules, and recent activity.</p>
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                    <a th:href="@{/jobs/new}" class="btn-primary-app" sec:authorize="hasAnyRole('ADMIN','OPERATOR')"><i class="fa-solid fa-plus"></i> Create Job</a>
+                    <a th:href="@{/executions}" class="btn-outline-app"><i class="fa-solid fa-play-circle"></i> View Executions</a>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-12 col-sm-6 col-xl-4 col-xxl-2">
+                    <div class="stat-card">
+                        <div class="stat-top">
+                            <div class="stat-icon purple"><i class="fa-solid fa-briefcase"></i></div>
+                            <span class="stat-trend trend-flat">Live</span>
+                        </div>
+                        <div class="stat-value" th:text="${totalJobs}">0</div>
+                        <div class="stat-label">Total Jobs</div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl-4 col-xxl-2">
+                    <div class="stat-card">
+                        <div class="stat-top">
+                            <div class="stat-icon blue"><i class="fa-solid fa-spinner"></i></div>
+                            <span class="stat-trend trend-flat" id="liveRunningCount" th:text="${runningJobs}">0</span>
+                        </div>
+                        <div class="stat-value" th:text="${runningJobs}">0</div>
+                        <div class="stat-label">Running Jobs</div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl-4 col-xxl-2">
+                    <div class="stat-card">
+                        <div class="stat-top">
+                            <div class="stat-icon green"><i class="fa-solid fa-circle-check"></i></div>
+                            <span class="stat-trend trend-up" th:text="${execTrend}">+0%</span>
+                        </div>
+                        <div class="stat-value" th:text="${completedExecutions}">0</div>
+                        <div class="stat-label">Completed Executions</div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl-4 col-xxl-2">
+                    <div class="stat-card">
+                        <div class="stat-top">
+                            <div class="stat-icon red"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                            <span class="stat-trend" th:classappend="${failedJobs > 0} ? 'trend-down' : 'trend-flat'" th:text="${failedJobs > 0 ? 'Needs attention' : 'Healthy'}">Healthy</span>
+                        </div>
+                        <div class="stat-value" th:text="${failedJobs}">0</div>
+                        <div class="stat-label">Failed Jobs</div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl-4 col-xxl-2">
+                    <div class="stat-card">
+                        <div class="stat-top">
+                            <div class="stat-icon orange"><i class="fa-solid fa-clock"></i></div>
+                            <span class="stat-trend trend-flat">Scheduled</span>
+                        </div>
+                        <div class="stat-value" th:text="${scheduledJobs}">0</div>
+                        <div class="stat-label">Scheduled Jobs</div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl-4 col-xxl-2">
+                    <div class="stat-card">
+                        <div class="stat-top">
+                            <div class="stat-icon purple"><i class="fa-solid fa-gauge-high"></i></div>
+                            <span class="stat-trend trend-flat">Avg</span>
+                        </div>
+                        <div class="stat-value" th:text="${avgExecutionTime}">0s</div>
+                        <div class="stat-label">Avg Execution Time</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-12 col-xl-8">
+                    <div class="card-panel h-100">
+                        <div class="card-panel-header">
+                            <div>
+                                <h3 class="card-panel-title">Job Execution Overview</h3>
+                                <div class="card-panel-sub">Successful vs failed executions over the last 7 days</div>
+                            </div>
+                            <span class="pill"><i class="fa-solid fa-circle text-success me-1" style="font-size:8px;"></i>Live data</span>
+                        </div>
+                        <div class="card-panel-body">
+                            <canvas id="overviewChart" height="110"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-xl-4">
+                    <div class="card-panel h-100">
+                        <div class="card-panel-header">
+                            <div>
+                                <h3 class="card-panel-title">Success vs Failure</h3>
+                                <div class="card-panel-sub">Overall execution outcomes</div>
+                            </div>
+                        </div>
+                        <div class="card-panel-body">
+                            <canvas id="outcomeChart" height="220"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-12 col-xl-4">
+                    <div class="card-panel h-100">
+                        <div class="card-panel-header">
+                            <div>
+                                <h3 class="card-panel-title">Job Priority Distribution</h3>
+                                <div class="card-panel-sub">How jobs are prioritized</div>
+                            </div>
+                        </div>
+                        <div class="card-panel-body"><canvas id="priorityChart" height="220"></canvas></div>
+                    </div>
+                </div>
+                <div class="col-12 col-xl-4">
+                    <div class="card-panel h-100">
+                        <div class="card-panel-header">
+                            <div>
+                                <h3 class="card-panel-title">Job Status Distribution</h3>
+                                <div class="card-panel-sub">Current job states</div>
+                            </div>
+                        </div>
+                        <div class="card-panel-body"><canvas id="statusChart" height="220"></canvas></div>
+                    </div>
+                </div>
+                <div class="col-12 col-xl-4">
+                    <div class="card-panel h-100">
+                        <div class="card-panel-header">
+                            <div>
+                                <h3 class="card-panel-title">Recent Notifications</h3>
+                                <div class="card-panel-sub">Latest platform events</div>
+                            </div>
+                            <a th:href="@{/notifications}" class="btn-outline-app btn-sm-app">View all</a>
+                        </div>
+                        <div class="card-panel-body" style="padding-top:12px;">
+                            <div th:if="${#lists.isEmpty(notifications)}" class="muted" style="padding:24px 0;text-align:center;">No notifications yet.</div>
+                            <div th:each="n : ${notifications}" class="d-flex gap-3 py-3" style="border-bottom:1px solid var(--border);">
+                                <div class="stat-icon" th:classappend="${n.type=='SUCCESS'} ? 'green' : (${n.type=='FAILURE'} ? 'red' : (${n.type=='WARNING'} ? 'orange' : 'blue'))" style="width:36px;height:36px;font-size:14px;flex-shrink:0;">
+                                    <i class="fa-solid" th:classappend="${n.type=='SUCCESS'} ? 'fa-circle-check' : (${n.type=='FAILURE'} ? 'fa-triangle-exclamation' : (${n.type=='WARNING'} ? 'fa-circle-exclamation' : 'fa-info-circle'))"></i>
+                                </div>
+                                <div style="min-width:0;">
+                                    <div style="font-size:13px;font-weight:600;color:var(--text);" th:text="${n.title}">Title</div>
+                                    <div style="font-size:12px;color:var(--muted);margin-top:2px;" th:text="${n.message}">Message</div>
+                                    <div style="font-size:11px;color:var(--muted);margin-top:4px;" th:text="${#temporals.format(n.sentAt,'MMM dd, HH:mm')}">Time</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-panel">
+                <div class="card-panel-header">
+                    <div>
+                        <h3 class="card-panel-title">Recent Jobs</h3>
+                        <div class="card-panel-sub">Latest jobs configured on the platform</div>
+                    </div>
+                    <a th:href="@{/jobs}" class="btn-outline-app btn-sm-app">View all jobs</a>
+                </div>
+                <div class="table-responsive-app">
+                    <table class="table-app">
+                        <thead><tr><th>Job</th><th>Schedule</th><th>Priority</th><th>Status</th><th>Next Run</th><th>Owner</th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(recentJobs)}"><td colspan="6" class="text-center py-5 muted">No jobs yet. <a th:href="@{/jobs/new}" sec:authorize="hasAnyRole('ADMIN','OPERATOR')">Create your first job</a>.</td></tr>
+                        <tr th:each="job : ${recentJobs}">
+                            <td>
+                                <a th:href="@{'/jobs/' + ${job.id}}" class="job-name" th:text="${job.name}">Job</a>
+                                <span class="job-sub" th:text="${job.jobType}">TYPE</span>
+                            </td>
+                            <td><code class="inline" th:text="${job.cronExpression}">* * * * *</code></td>
+                            <td><span class="badge-priority" th:classappend="'priority-' + ${job.priority}" th:text="${job.priority}">MEDIUM</span></td>
+                            <td><span class="badge-status" th:classappend="'status-' + ${job.status}" th:text="${job.status}">SCHEDULED</span></td>
+                            <td th:text="${job.nextExecutionTime != null ? #temporals.format(job.nextExecutionTime,'MMM dd, HH:mm') : '—'}">—</td>
+                            <td th:text="${job.createdBy != null ? job.createdBy.name : 'System'}">System</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+async function loadCharts() {
+  try {
+    const res = await fetch('/api/dashboard/charts');
+    const d = await res.json();
+    const grid = 'rgba(148,163,184,0.15)';
+    const tick = '#64748B';
+    new Chart(document.getElementById('overviewChart'), {
+      type: 'line',
+      data: { labels: d.labels, datasets: [
+        { label: 'Completed', data: d.success, borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,.08)', tension:.4, fill:true, pointRadius:4 },
+        { label: 'Failed', data: d.failed, borderColor: '#EF4444', backgroundColor: 'rgba(239,68,68,.06)', tension:.4, fill:true, pointRadius:4 }
+      ]},
+      options: { responsive:true, plugins:{legend:{position:'bottom'}}, scales:{y:{beginAtZero:true, ticks:{precision:0, color:tick}, grid:{color:grid}}, x:{ticks:{color:tick}, grid:{display:false}}} }
+    });
+    new Chart(document.getElementById('outcomeChart'), {
+      type:'doughnut',
+      data:{ labels:['Completed','Failed','Cancelled','Running'], datasets:[{data:[d.totalSuccess,d.totalFailed,d.totalCancelled,d.totalRunning], backgroundColor:['#10B981','#EF4444','#9CA3AF','#8B5CF6'], borderWidth:0}]},
+      options:{responsive:true, cutout:'68%', plugins:{legend:{position:'bottom'}}}
+    });
+    const p = d.priority || {};
+    new Chart(document.getElementById('priorityChart'), {
+      type:'bar',
+      data:{ labels:Object.keys(p), datasets:[{label:'Jobs', data:Object.values(p), backgroundColor:['#EF4444','#F59E0B','#3B82F6'], borderRadius:8}]},
+      options:{responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true,ticks:{precision:0,color:tick},grid:{color:grid}},x:{ticks:{color:tick},grid:{display:false}}}}
+    });
+    const s = d.statusDist || {};
+    const statusColors = {SCHEDULED:'#3B82F6',RUNNING:'#8B5CF6',COMPLETED:'#10B981',FAILED:'#EF4444',CANCELLED:'#9CA3AF',PAUSED:'#F59E0B',DISABLED:'#6B7280'};
+    new Chart(document.getElementById('statusChart'), {
+      type:'bar',
+      data:{ labels:Object.keys(s), datasets:[{label:'Jobs', data:Object.values(s), backgroundColor:Object.keys(s).map(k=>statusColors[k]||'#6366F1'), borderRadius:8}]},
+      options:{responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true,ticks:{precision:0,color:tick},grid:{color:grid}},x:{ticks:{color:tick,font:{size:10}},grid:{display:false}}}}
+    });
+  } catch(e) { console.error('Chart load failed', e); }
+}
+loadCharts();
+</script>
+</body>
+</html>

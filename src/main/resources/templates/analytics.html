@@ -1,0 +1,38 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Analytics')}"></head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar('analytics')}"></div>
+    <div class="main-wrap">
+        <div th:replace="~{fragments/layout :: topbar('Analytics')}"></div>
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="page-header"><div><h2 style="font-size:20px;font-weight:800;margin:0;">Analytics</h2><p>Performance insights from real execution data.</p></div></div>
+            <div class="row g-4 mb-4">
+                <div class="col-12 col-sm-6 col-xl-3"><div class="stat-card"><div class="stat-icon purple mb-3"><i class="fa-solid fa-briefcase"></i></div><div class="stat-value" th:text="${totalJobs}">0</div><div class="stat-label">Total Jobs</div></div></div>
+                <div class="col-12 col-sm-6 col-xl-3"><div class="stat-card"><div class="stat-icon blue mb-3"><i class="fa-solid fa-play"></i></div><div class="stat-value" th:text="${totalExecutions}">0</div><div class="stat-label">Total Executions</div></div></div>
+                <div class="col-12 col-sm-6 col-xl-3"><div class="stat-card"><div class="stat-icon green mb-3"><i class="fa-solid fa-percent"></i></div><div class="stat-value" th:text="${successRate}">0%</div><div class="stat-label">Success Rate</div></div></div>
+                <div class="col-12 col-sm-6 col-xl-3"><div class="stat-card"><div class="stat-icon orange mb-3"><i class="fa-solid fa-clock"></i></div><div class="stat-value" th:text="${avgDuration}">0s</div><div class="stat-label">Avg Duration</div></div></div>
+            </div>
+            <div class="row g-4">
+                <div class="col-12 col-xl-8"><div class="card-panel"><div class="card-panel-header"><h3 class="card-panel-title">Execution Trend (7 Days)</h3></div><div class="card-panel-body"><canvas id="aOverview" height="110"></canvas></div></div></div>
+                <div class="col-12 col-xl-4"><div class="card-panel"><div class="card-panel-header"><h3 class="card-panel-title">Outcome Breakdown</h3></div><div class="card-panel-body"><canvas id="aOutcome" height="220"></canvas></div></div></div>
+                <div class="col-12 col-xl-6"><div class="card-panel"><div class="card-panel-header"><h3 class="card-panel-title">Priority Distribution</h3></div><div class="card-panel-body"><canvas id="aPriority" height="140"></canvas></div></div></div>
+                <div class="col-12 col-xl-6"><div class="card-panel"><div class="card-panel-header"><h3 class="card-panel-title">Status Distribution</h3></div><div class="card-panel-body"><canvas id="aStatus" height="140"></canvas></div></div></div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+async function load(){const r=await fetch('/api/dashboard/charts');const d=await r.json();const g='rgba(148,163,184,.15)',t='#64748B';
+new Chart(aOverview,{type:'line',data:{labels:d.labels,datasets:[{label:'Completed',data:d.success,borderColor:'#10B981',backgroundColor:'rgba(16,185,129,.08)',tension:.4,fill:true},{label:'Failed',data:d.failed,borderColor:'#EF4444',backgroundColor:'rgba(239,68,68,.06)',tension:.4,fill:true}]},options:{responsive:true,scales:{y:{beginAtZero:true,ticks:{precision:0,color:t},grid:{color:g}},x:{ticks:{color:t},grid:{display:false}}}}});
+new Chart(aOutcome,{type:'doughnut',data:{labels:['Completed','Failed','Cancelled','Running'],datasets:[{data:[d.totalSuccess,d.totalFailed,d.totalCancelled,d.totalRunning],backgroundColor:['#10B981','#EF4444','#9CA3AF','#8B5CF6'],borderWidth:0}]},options:{cutout:'68%',plugins:{legend:{position:'bottom'}}}});
+const p=d.priority||{};new Chart(aPriority,{type:'bar',data:{labels:Object.keys(p),datasets:[{data:Object.values(p),backgroundColor:['#EF4444','#F59E0B','#3B82F6'],borderRadius:8}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0,color:t},grid:{color:g}},x:{ticks:{color:t},grid:{display:false}}}}});
+const s=d.statusDist||{};const c={SCHEDULED:'#3B82F6',RUNNING:'#8B5CF6',COMPLETED:'#10B981',FAILED:'#EF4444',CANCELLED:'#9CA3AF',PAUSED:'#F59E0B',DISABLED:'#6B7280'};
+new Chart(aStatus,{type:'bar',data:{labels:Object.keys(s),datasets:[{data:Object.values(s),backgroundColor:Object.keys(s).map(k=>c[k]||'#6366F1'),borderRadius:8}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0,color:t},grid:{color:g}},x:{ticks:{color:t},grid:{display:false}}}}});}
+load();
+</script>
+</body>
+</html>

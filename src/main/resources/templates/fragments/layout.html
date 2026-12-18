@@ -1,0 +1,98 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title} + ' | Task Scheduler'">Task Scheduler</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div th:fragment="sidebar(activePage)" class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
+        <div class="brand-text">
+            <span class="brand-name">TaskFlow</span>
+            <span class="brand-sub">Job Runner Platform</span>
+        </div>
+        <button class="sidebar-close d-lg-none" onclick="toggleSidebar()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="nav-section">MAIN</div>
+        <a th:href="@{/dashboard}" class="nav-link" th:classappend="${activePage=='dashboard'} ? 'active'"><i class="fa-solid fa-chart-pie"></i><span>Dashboard</span></a>
+        <a th:href="@{/jobs}" class="nav-link" th:classappend="${activePage=='jobs'} ? 'active'"><i class="fa-solid fa-briefcase"></i><span>All Jobs</span></a>
+        <a th:href="@{/jobs/new}" class="nav-link" th:classappend="${activePage=='create-job'} ? 'active'" sec:authorize="hasAnyRole('ADMIN','OPERATOR')"><i class="fa-solid fa-circle-plus"></i><span>Create New Job</span></a>
+        <a th:href="@{/executions}" class="nav-link" th:classappend="${activePage=='executions'} ? 'active'"><i class="fa-solid fa-play-circle"></i><span>Executions</span></a>
+        <a th:href="@{/logs}" class="nav-link" th:classappend="${activePage=='logs'} ? 'active'"><i class="fa-solid fa-terminal"></i><span>Job Logs</span></a>
+        <a th:href="@{/calendar}" class="nav-link" th:classappend="${activePage=='calendar'} ? 'active'"><i class="fa-solid fa-calendar-days"></i><span>Calendar / Schedule</span></a>
+        <div class="nav-section">MANAGE</div>
+        <a th:href="@{/templates}" class="nav-link" th:classappend="${activePage=='templates'} ? 'active'"><i class="fa-solid fa-layer-group"></i><span>Job Templates</span></a>
+        <a th:href="@{/dependencies}" class="nav-link" th:classappend="${activePage=='dependencies'} ? 'active'"><i class="fa-solid fa-diagram-project"></i><span>Dependencies</span></a>
+        <a th:href="@{/notifications}" class="nav-link" th:classappend="${activePage=='notifications'} ? 'active'"><i class="fa-solid fa-bell"></i><span>Notifications</span><span class="nav-badge" th:if="${unreadNotificationCount > 0}" th:text="${unreadNotificationCount}">0</span></a>
+        <a th:href="@{/analytics}" class="nav-link" th:classappend="${activePage=='analytics'} ? 'active'"><i class="fa-solid fa-chart-line"></i><span>Analytics</span></a>
+        <div class="nav-section" sec:authorize="hasRole('ADMIN')">ADMIN</div>
+        <a th:href="@{/users}" class="nav-link" th:classappend="${activePage=='users'} ? 'active'" sec:authorize="hasRole('ADMIN')"><i class="fa-solid fa-users"></i><span>User Management</span></a>
+        <div class="nav-section">SYSTEM</div>
+        <a th:href="@{/settings}" class="nav-link" th:classappend="${activePage=='settings'} ? 'active'"><i class="fa-solid fa-gear"></i><span>Settings</span></a>
+        <a th:href="@{/profile}" class="nav-link" th:classappend="${activePage=='profile'} ? 'active'"><i class="fa-solid fa-user"></i><span>Profile</span></a>
+        <form th:action="@{/logout}" method="post" class="nav-logout-form">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <button type="submit" class="nav-link nav-logout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></button>
+        </form>
+    </nav>
+    <div class="sidebar-footer">
+        <div class="sidebar-user">
+            <div class="avatar-sm" th:text="${currentUserName != null && !currentUserName.isEmpty() ? #strings.substring(currentUserName,0,1) : 'U'}">U</div>
+            <div class="sidebar-user-meta">
+                <div class="sidebar-user-name" th:text="${currentUserName}">User</div>
+                <div class="sidebar-user-role" th:text="${currentUserRole}">ROLE</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<header th:fragment="topbar(pageTitle)" class="topbar">
+    <div class="topbar-left">
+        <button class="mobile-menu-btn" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+        <div>
+            <div class="page-breadcrumb">TaskFlow / <span th:text="${pageTitle}">Page</span></div>
+            <h1 class="page-title" th:text="${pageTitle}">Dashboard</h1>
+        </div>
+    </div>
+    <div class="topbar-right">
+        <div class="topbar-search d-none d-md-flex">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="globalSearch" placeholder="Search jobs..." onkeydown="if(event.key==='Enter'){window.location='/jobs?q='+encodeURIComponent(this.value)}">
+        </div>
+        <div class="topbar-clock d-none d-lg-block" id="topbarClock"></div>
+        <button class="icon-btn" onclick="toggleTheme()" title="Toggle theme"><i class="fa-solid fa-moon" id="themeIcon"></i></button>
+        <a th:href="@{/notifications}" class="icon-btn notification-btn" title="Notifications">
+            <i class="fa-regular fa-bell"></i>
+            <span class="notif-dot" th:if="${unreadNotificationCount > 0}" th:text="${unreadNotificationCount}">0</span>
+        </a>
+        <a th:href="@{/profile}" class="topbar-profile">
+            <div class="avatar-sm" th:text="${currentUserName != null && !currentUserName.isEmpty() ? #strings.substring(currentUserName,0,1) : 'U'}">U</div>
+            <div class="topbar-profile-meta d-none d-md-block">
+                <div class="topbar-name" th:text="${currentUserName}">User</div>
+                <div class="topbar-role" th:text="${currentUserRole}">ROLE</div>
+            </div>
+        </a>
+    </div>
+</header>
+
+<div th:fragment="alerts">
+    <div th:if="${success}" class="app-alert alert-success-app"><i class="fa-solid fa-circle-check"></i><span th:text="${success}"></span><button onclick="this.parentElement.remove()" class="alert-close">&times;</button></div>
+    <div th:if="${error}" class="app-alert alert-error-app"><i class="fa-solid fa-circle-exclamation"></i><span th:text="${error}"></span><button onclick="this.parentElement.remove()" class="alert-close">&times;</button></div>
+</div>
+
+<div th:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/app.js}"></script>
+</div>
+</body>
+</html>

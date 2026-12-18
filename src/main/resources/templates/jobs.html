@@ -1,0 +1,106 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('All Jobs')}"></head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar('jobs')}"></div>
+    <div class="main-wrap">
+        <div th:replace="~{fragments/layout :: topbar('All Jobs')}"></div>
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="page-header">
+                <div>
+                    <h2 style="font-size:20px;font-weight:800;margin:0;">Job Management</h2>
+                    <p>Create, schedule, monitor, and control your automated jobs.</p>
+                </div>
+                <a th:href="@{/jobs/new}" class="btn-primary-app" sec:authorize="hasAnyRole('ADMIN','OPERATOR')"><i class="fa-solid fa-plus"></i> Create New Job</a>
+            </div>
+
+            <div class="card-panel mb-4">
+                <div class="card-panel-body">
+                    <form th:action="@{/jobs}" method="get" class="filter-bar">
+                        <div class="filter-group search">
+                            <label class="form-label-app">Search</label>
+                            <input class="form-control-app" type="text" name="q" th:value="${q}" placeholder="Search by job name or description...">
+                        </div>
+                        <div class="filter-group">
+                            <label class="form-label-app">Status</label>
+                            <select class="form-select-app" name="status">
+                                <option value="">All statuses</option>
+                                <option th:each="s : ${T(com.scheduler.util.JobStatus).values()}" th:value="${s}" th:text="${s}" th:selected="${statusFilter == s.name()}"></option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label class="form-label-app">Priority</label>
+                            <select class="form-select-app" name="priority">
+                                <option value="">All priorities</option>
+                                <option th:each="p : ${T(com.scheduler.util.JobPriority).values()}" th:value="${p}" th:text="${p}" th:selected="${priorityFilter == p.name()}"></option>
+                            </select>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn-primary-app" type="submit"><i class="fa-solid fa-filter"></i> Filter</button>
+                            <a th:href="@{/jobs}" class="btn-outline-app">Reset</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div th:if="${#lists.isEmpty(jobs)}" class="card-panel">
+                <div class="empty-state">
+                    <div class="empty-icon"><i class="fa-solid fa-briefcase"></i></div>
+                    <h3>No jobs found</h3>
+                    <p>No jobs match your filters, or you haven't created any jobs yet.</p>
+                    <a th:href="@{/jobs/new}" class="btn-primary-app" sec:authorize="hasAnyRole('ADMIN','OPERATOR')"><i class="fa-solid fa-plus"></i> Create your first job</a>
+                </div>
+            </div>
+
+            <div class="row g-4" th:if="${!#lists.isEmpty(jobs)}">
+                <div class="col-12 col-md-6 col-xxl-4" th:each="job : ${jobs}">
+                    <div class="job-card">
+                        <div class="job-card-top">
+                            <div>
+                                <h3 class="job-card-title" th:text="${job.name}">Job Name</h3>
+                                <div class="job-card-id">ID: #<span th:text="${job.id}">1</span> · <span th:text="${job.jobType}">TYPE</span></div>
+                            </div>
+                            <span class="badge-status" th:classappend="'status-' + ${job.status}" th:text="${job.status}">SCHEDULED</span>
+                        </div>
+                        <p class="job-card-desc" th:text="${job.description != null && !job.description.isEmpty() ? job.description : 'No description provided.'}">Description</p>
+                        <div class="job-meta-grid">
+                            <div class="job-meta-item"><div class="label">Cron Expression</div><div class="value"><code class="inline" th:text="${job.cronExpression}">0 * * * *</code></div></div>
+                            <div class="job-meta-item"><div class="label">Priority</div><div class="value"><span class="badge-priority" th:classappend="'priority-' + ${job.priority}" th:text="${job.priority}">MEDIUM</span></div></div>
+                            <div class="job-meta-item"><div class="label">Next Execution</div><div class="value" th:text="${job.nextExecutionTime != null ? #temporals.format(job.nextExecutionTime,'MMM dd, yyyy HH:mm') : 'Not scheduled'}">—</div></div>
+                            <div class="job-meta-item"><div class="label">Last Execution</div><div class="value" th:text="${job.lastExecutionTime != null ? #temporals.format(job.lastExecutionTime,'MMM dd, yyyy HH:mm') : 'Never'}">—</div></div>
+                            <div class="job-meta-item"><div class="label">Created By</div><div class="value" th:text="${job.createdBy != null ? job.createdBy.name : 'System'}">System</div></div>
+                            <div class="job-meta-item"><div class="label">Retries / Timeout</div><div class="value"><span th:text="${job.maxRetries}">1</span> retries · <span th:text="${job.timeoutSeconds}">60</span>s</div></div>
+                        </div>
+                        <div class="job-card-footer">
+                            <div class="job-actions">
+                                <form th:action="@{'/jobs/' + ${job.id} + '/run'}" method="post" sec:authorize="hasAnyRole('ADMIN','OPERATOR')" style="display:inline;">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                    <button type="submit" class="icon-action success" title="Run now"><i class="fa-solid fa-play"></i></button>
+                                </form>
+                                <a th:href="@{'/jobs/' + ${job.id}}" class="icon-action" title="View details"><i class="fa-solid fa-eye"></i></a>
+                                <a th:href="@{'/jobs/' + ${job.id} + '/edit'}" class="icon-action" title="Edit" sec:authorize="hasAnyRole('ADMIN','OPERATOR')"><i class="fa-solid fa-pen"></i></a>
+                                <form th:action="@{'/jobs/' + ${job.id} + '/pause'}" method="post" sec:authorize="hasAnyRole('ADMIN','OPERATOR')" style="display:inline;" th:if="${job.status.name() != 'PAUSED' and job.status.name() != 'DISABLED'}">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                    <button type="submit" class="icon-action" title="Pause"><i class="fa-solid fa-pause"></i></button>
+                                </form>
+                                <form th:action="@{'/jobs/' + ${job.id} + '/resume'}" method="post" sec:authorize="hasAnyRole('ADMIN','OPERATOR')" style="display:inline;" th:if="${job.status.name() == 'PAUSED' or job.status.name() == 'DISABLED'}">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                    <button type="submit" class="icon-action success" title="Resume"><i class="fa-solid fa-rotate-right"></i></button>
+                                </form>
+                            </div>
+                            <form th:action="@{'/jobs/' + ${job.id} + '/delete'}" method="post" sec:authorize="hasAnyRole('ADMIN','OPERATOR')" style="display:inline;" onsubmit="return confirm('Delete this job? This will also remove its schedules and dependencies.');">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                <button type="submit" class="icon-action danger" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

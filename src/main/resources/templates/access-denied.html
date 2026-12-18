@@ -1,0 +1,21 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Access Denied')}"></head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar('')}"></div>
+    <div class="main-wrap">
+        <div th:replace="~{fragments/layout :: topbar('Access Denied')}"></div>
+        <main class="page-content">
+            <div class="card-panel"><div class="empty-state" style="padding:80px 24px;">
+                <div class="empty-icon" style="background:#FEF2F2;color:#DC2626;"><i class="fa-solid fa-lock"></i></div>
+                <h3>Access denied</h3>
+                <p>You don't have permission to access this page. Contact an administrator if you need access.</p>
+                <a th:href="@{/dashboard}" class="btn-primary-app">Go to Dashboard</a>
+            </div></div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

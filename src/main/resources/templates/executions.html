@@ -1,0 +1,64 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Executions')}"></head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar('executions')}"></div>
+    <div class="main-wrap">
+        <div th:replace="~{fragments/layout :: topbar('Executions')}"></div>
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="page-header">
+                <div><h2 style="font-size:20px;font-weight:800;margin:0;">Execution History</h2><p>Track every job run, status, duration, and outcome.</p></div>
+            </div>
+            <div class="card-panel mb-4">
+                <div class="card-panel-body">
+                    <form th:action="@{/executions}" method="get" class="filter-bar">
+                        <div class="filter-group search"><label class="form-label-app">Search</label><input class="form-control-app" name="q" th:value="${q}" placeholder="Job name or execution ID"></div>
+                        <div class="filter-group"><label class="form-label-app">Status</label>
+                            <select class="form-select-app" name="status"><option value="">All</option>
+                                <option th:each="s : ${T(com.scheduler.util.JobStatus).values()}" th:value="${s}" th:text="${s}" th:selected="${statusFilter == s.name()}"></option>
+                            </select></div>
+                        <div class="filter-group"><label class="form-label-app">Job</label>
+                            <select class="form-select-app" name="jobId"><option value="">All jobs</option>
+                                <option th:each="j : ${jobs}" th:value="${j.id}" th:text="${j.name}" th:selected="${jobIdFilter == j.id}"></option>
+                            </select></div>
+                        <div class="filter-group"><label class="form-label-app">From</label><input class="form-control-app" type="date" name="from" th:value="${from}"></div>
+                        <div class="filter-group"><label class="form-label-app">To</label><input class="form-control-app" type="date" name="to" th:value="${to}"></div>
+                        <div class="d-flex gap-2"><button class="btn-primary-app" type="submit">Filter</button><a th:href="@{/executions}" class="btn-outline-app">Reset</a></div>
+                    </form>
+                </div>
+            </div>
+            <div class="card-panel">
+                <div class="table-responsive-app">
+                    <table class="table-app">
+                        <thead><tr><th>ID</th><th>Job</th><th>Started</th><th>Completed</th><th>Duration</th><th>Status</th><th>Executor</th><th>Exit</th><th>Actions</th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(executions)}"><td colspan="9"><div class="empty-state"><div class="empty-icon"><i class="fa-solid fa-play-circle"></i></div><h3>No executions yet</h3><p>Run a job manually or wait for a scheduled trigger.</p></div></td></tr>
+                        <tr th:each="e : ${executions}">
+                            <td><a th:href="@{'/executions/' + ${e.id}}" th:text="'#' + ${e.id}" style="font-weight:700;"></a></td>
+                            <td><span class="job-name" th:text="${e.job.name}"></span><span class="job-sub" th:text="${e.job.jobType}"></span></td>
+                            <td th:text="${e.startedAt != null ? #temporals.format(e.startedAt,'MMM dd, HH:mm:ss') : '—'}"></td>
+                            <td th:text="${e.completedAt != null ? #temporals.format(e.completedAt,'MMM dd, HH:mm:ss') : '—'}"></td>
+                            <td th:text="${e.duration != null ? (e.duration/1000.0) + 's' : '—'}"></td>
+                            <td><span class="badge-status" th:classappend="'status-' + ${e.status}" th:text="${e.status}"></span></td>
+                            <td th:text="${e.executor}"></td>
+                            <td th:text="${e.exitCode}"></td>
+                            <td>
+                                <div class="d-flex gap-2">
+                                    <a th:href="@{'/executions/' + ${e.id}}" class="icon-action" title="Details"><i class="fa-solid fa-eye"></i></a>
+                                    <a th:href="@{'/logs/execution/' + ${e.id}}" class="icon-action" title="Logs"><i class="fa-solid fa-terminal"></i></a>
+                                    <form th:action="@{'/executions/' + ${e.id} + '/retry'}" method="post" sec:authorize="hasAnyRole('ADMIN','OPERATOR')" style="display:inline;"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/><button class="icon-action success" title="Retry"><i class="fa-solid fa-rotate-right"></i></button></form>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,45 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Settings')}"></head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar('settings')}"></div>
+    <div class="main-wrap">
+        <div th:replace="~{fragments/layout :: topbar('Settings')}"></div>
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="page-header"><div><h2 style="font-size:20px;font-weight:800;margin:0;">Settings</h2><p>Application configuration and environment notes.</p></div></div>
+            <div class="row g-4">
+                <div class="col-12 col-xl-6">
+                    <div class="card-panel">
+                        <div class="card-panel-header"><h3 class="card-panel-title">Application</h3></div>
+                        <div class="card-panel-body">
+                            <div class="kv"><span class="k">Platform</span><span class="v">TaskFlow Job Runner</span></div>
+                            <div class="kv"><span class="k">Scheduler</span><span class="v">Quartz (in-memory, synced on startup)</span></div>
+                            <div class="kv"><span class="k">Database</span><span class="v">MySQL (configurable via env vars)</span></div>
+                            <div class="kv"><span class="k">Auth</span><span class="v">Spring Security + BCrypt</span></div>
+                            <div class="kv"><span class="k">Theme</span><span class="v"><button class="btn-outline-app btn-sm-app" onclick="toggleTheme()">Toggle dark/light</button></span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-xl-6">
+                    <div class="card-panel">
+                        <div class="card-panel-header"><h3 class="card-panel-title">Environment Configuration</h3></div>
+                        <div class="card-panel-body">
+                            <p class="muted" style="font-size:13px;">Set these environment variables before running in production/local MySQL mode:</p>
+                            <div class="kv"><span class="k"><code class="inline">DB_URL</code></span><span class="v">JDBC URL</span></div>
+                            <div class="kv"><span class="k"><code class="inline">DB_USERNAME</code></span><span class="v">DB user</span></div>
+                            <div class="kv"><span class="k"><code class="inline">DB_PASSWORD</code></span><span class="v">DB password</span></div>
+                            <div class="kv"><span class="k"><code class="inline">MAIL_ENABLED</code></span><span class="v">true/false</span></div>
+                            <div class="kv"><span class="k"><code class="inline">MAIL_HOST</code></span><span class="v">SMTP host</span></div>
+                            <div class="form-hint mt-3">For a quick demo without MySQL, run with the H2 profile: <code class="inline">mvn spring-boot:run -Dspring-boot.run.profiles=h2</code></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>
